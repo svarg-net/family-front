@@ -1,0 +1,15 @@
+services:
+  frontend:
+    build:
+      context: .
+      target: dev
+    container_name: family-finance-web
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NUXT_PUBLIC_API_BASE=http://localhost:8000/api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
