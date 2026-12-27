@@ -1,66 +1,46 @@
 <script setup lang="ts">
-definePageMeta({ middleware: 'auth' })
-
-const api = useApi()
 const auth = useAuthStore()
-
-// Загружаем счета и статус бюджетов параллельно
-const [{ data: accountsRes }, { data: budgetsRes }] = await Promise.all([
-  api.GET('/v1/accounts'),
-  api.GET('/v1/budgets/status')
-])
-
-const accounts = computed(() => accountsRes?.data || [])
-const budgets = computed(() => budgetsRes?.data || [])
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-8">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold">Привет, {{ auth.user?.name }}!</h1>
-        <p class="text-gray-500 text-sm">Обзор семейных финансов</p>
-      </div>
-      <UButton variant="ghost" color="neutral" @click="auth.logout()">
-        Выйти
-      </UButton>
-    </div>
+  <div class="min-h-screen flex flex-col justify-between bg-gray-50 dark:bg-gray-950">
+    <header class="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+      <UContainer class="h-16 flex items-center justify-between">
+        <span class="font-bold text-lg">FamilyFinance</span>
+        <div class="flex gap-2">
+          <UButton v-if="auth.isAuthenticated" to="/app" color="primary">
+            Перейти в кабинет
+          </UButton>
+          <template v-else>
+            <UButton to="/login" variant="ghost" color="neutral">
+              Войти
+            </UButton>
+            <UButton to="/register" color="primary">
+              Регистрация
+            </UButton>
+          </template>
+        </div>
+      </UContainer>
+    </header>
 
-    <!-- Счета -->
-    <section class="space-y-4">
-      <h2 class="text-lg font-semibold">Мои и семейные счета</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <UCard v-for="acc in accounts" :key="acc.id">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="font-medium">{{ acc.name }}</p>
-              <UBadge size="xs" variant="subtle" class="mt-1">
-                {{ acc.visibility === 'family' ? 'Семейный' : 'Личный' }}
-              </UBadge>
-            </div>
-            <p class="text-lg font-bold">{{ acc.balance }} {{ acc.currency }}</p>
-          </div>
-        </UCard>
-      </div>
-    </section>
+    <main>
+      <UContainer class="py-20 text-center space-y-6 max-w-2xl">
+        <h1 class="text-4xl font-extrabold tracking-tight">
+          Семейный бюджет, покупки и задачи в одном месте
+        </h1>
+        <p class="text-gray-600 dark:text-gray-400 text-lg">
+          Контролируйте общие и личные счета, планируйте лимиты по категориям и ведите совместные списки покупок всей семьей.
+        </p>
+        <div class="pt-4">
+          <UButton :to="auth.isAuthenticated ? '/app' : '/login'" size="xl">
+            Начать работу
+          </UButton>
+        </div>
+      </UContainer>
+    </main>
 
-    <!-- Бюджеты -->
-    <section class="space-y-4">
-      <h2 class="text-lg font-semibold">Бюджет на месяц</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <UCard v-for="item in budgets" :key="item.category_id">
-          <div class="space-y-2">
-            <div class="flex justify-between text-sm">
-              <span class="font-medium">{{ item.name }}</span>
-              <span>{{ item.spent }} / {{ item.budget }}</span>
-            </div>
-            <UProgress
-                :model-value="Math.min(item.percentage, 100)"
-                :color="item.is_over_budget ? 'error' : 'primary'"
-            />
-          </div>
-        </UCard>
-      </div>
-    </section>
-  </UContainer>
+    <footer class="py-6 text-center text-sm text-gray-500 border-t border-gray-200 dark:border-gray-800">
+      FamilyFinance © {{ new Date().getFullYear() }}
+    </footer>
+  </div>
 </template>
