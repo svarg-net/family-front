@@ -47,10 +47,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET /api/accounts
-         *     Список счетов пользователя (личные + семейные)
-         */
+        /** Список счетов пользователя (личные + семейные) */
         get: operations["account.index"];
         put?: never;
         post: operations["account.store"];
@@ -67,10 +64,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET /api/accounts/{id}
-         *     Один счёт с балансом и последними транзакциями
-         */
+        /** Один счёт с балансом и последними транзакциями */
         get: operations["account.show"];
         put: operations["account.update"];
         post?: never;
@@ -220,7 +214,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Список семей текущего пользователя */
+        get: operations["family.index"];
         put?: never;
         post: operations["family.store"];
         delete?: never;
@@ -1182,21 +1177,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            /** @description An error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example Доступ запрещён
-                         */
-                        message: string;
-                    };
-                };
-            };
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -1319,21 +1299,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            /** @description An error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example Доступ запрещён
-                         */
-                        message: string;
-                    };
-                };
-            };
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -1633,6 +1598,29 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "family.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `FamilyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FamilyResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "family.store": {
