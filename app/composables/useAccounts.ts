@@ -2,6 +2,7 @@ import type { components } from '~/types/api'
 
 export type AccountResource = components['schemas']['AccountResource']
 export type CreateAccountRequest = components['schemas']['CreateAccountRequest']
+export type UpdateAccountRequest = components['schemas']['UpdateAccountRequest']
 
 export const useAccounts = () => {
     const api = useApi()
@@ -10,7 +11,7 @@ export const useAccounts = () => {
     const { data: accountsRes, pending, refresh } = useAsyncData(
         'accounts-list',
         async () => {
-            const { data, error } = await api.GET('/v1/accounts')
+            const { data, error } = await api.GET('/v1/accounts', {})
             if (error) throw error
             return data?.data || []
         }
@@ -22,10 +23,20 @@ export const useAccounts = () => {
         const { error } = await api.POST('/v1/accounts', {
             body: payload
         })
-
         if (error) throw error
 
         toast.add({ title: 'Счёт успешно создан', color: 'success' })
+        await refresh()
+    }
+
+    async function updateAccount(id: number, payload: UpdateAccountRequest) {
+        const { error } = await api.PUT('/v1/accounts/{id}', {
+            params: { path: { id } },
+            body: payload
+        })
+        if (error) throw error
+
+        toast.add({ title: 'Счёт обновлён', color: 'success' })
         await refresh()
     }
 
@@ -35,7 +46,7 @@ export const useAccounts = () => {
         })
 
         if (error) {
-            toast.add({ title: error.message || 'Не удалось удалить счёт', color: 'error' })
+            toast.add({ title: (error as any)?.message || 'Не удалось удалить счёт', color: 'error' })
             return
         }
 
@@ -48,6 +59,7 @@ export const useAccounts = () => {
         pending,
         refresh,
         createAccount,
+        updateAccount,
         deleteAccount
     }
 }
