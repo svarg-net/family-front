@@ -1,56 +1,67 @@
 import type { components } from '~/types/api'
 
-export type TransactionType = components['schemas']['TransactionType']
 export type TransactionResource = components['schemas']['TransactionResource']
+export type TransactionType = components['schemas']['TransactionType']
 export type CreateTransactionRequest = components['schemas']['CreateTransactionRequest']
+export type UpdateTransactionRequest = components['schemas']['UpdateTransactionRequest']
 
 export const useTransactions = () => {
     const api = useApi()
     const toast = useToast()
 
-    const selectedType = ref<TransactionType | 'all'>('all')
-    const page = ref(1)
+    const selectedType = ref<'all' | TransactionType>('all')
 
     const { data: txRes, pending, refresh } = useAsyncData(
-        'transactions-list',
+        () => `transactions-list-${selectedType.value}`,
         async () => {
-            const query: Record<string, any> = { page: page.value }
-            if (selectedType.value !== 'all') {
-                query.type = selectedType.value
-            }
-
             const { data, error } = await api.GET('/v1/transactions', {
-                params: { query }
+                params: {
+                    query: selectedType.value === 'all' ? {} : { type: selectedType.value }
+                }
             })
-
             if (error) throw error
             return data
         },
-        { watch: [selectedType, page] }
+        { watch: [selectedType] }
     )
 
-    const transactions = computed(() => txRes.value?.data || [])
+    const transactions = computed<TransactionResource[]>(() => txRes.value?.data || [])
     const meta = computed(() => txRes.value?.meta)
 
-    function setType(type: TransactionType | 'all') {
-        selectedType.value = type
-        page.value = 1
+    async function syncBalances() {
+        await Promise.all([
+            refresh(),
+            refreshNuxtData('accounts-list'),
+            refreshNuxtData('budgets-status')
+        ])
     }
 
     async function createTransaction(payload: Omit<CreateTransactionRequest, 'idempotency_key'>) {
+        const idempotencyKey = crypto.randomUUID()
+
         const { error } = await api.POST('/v1/transactions', {
             body: {
                 ...payload,
-                idempotency_key: crypto.randomUUID()
+                idempotency_key: idempotencyKey
             }
         })
 
-        if (error) {
-            throw error
-        }
+        if (error) throw error
 
         toast.add({ title: 'Операция добавлена', color: 'success' })
-        await refresh()
+        await syncBalances()
+    }
+
+    async function updateTransaction(id: number, payload: UpdateTransactionRequest) {
+        const { error } = await api.PUT('/v1/transactions/{id}', {
+            params: { path: { id } },
+            body: payload
+        })
+
+        if (error) throw error
+
+        toast.add({ title: 'Операция обновлена', color: 'success' })
+        await syncBalances()
     }
 
     async function deleteTransaction(id: number) {
@@ -59,22 +70,22 @@ export const useTransactions = () => {
         })
 
         if (error) {
-            toast.add({ title: error.message || 'Не удалось удалить операцию', color: 'error' })
+            toast.add({ title: (error as any)?.message || 'Не удалось удалить операцию', color: 'error' })
             return
         }
 
-        toast.add({ title: 'Транзакция удалена', color: 'neutral' })
-        await refresh()
+        toast.add({ title: 'Операция удалена', color: 'neutral' })
+        await syncBalances()
     }
 
     return {
+        selectedType,
         transactions,
         meta,
         pending,
-        selectedType,
-        page,
-        setType,
+        refresh,
         createTransaction,
+        updateTransaction,
         deleteTransaction
     }
 }

@@ -1,13 +1,23 @@
 <script setup lang="ts">
+import type { AccountResource } from '~/composables/useAccounts'
+
 definePageMeta({
   middleware: 'auth',
   layout: 'app'
 })
 
 const isCreateOpen = ref(false)
+const editingAccount = ref<AccountResource | null>(null)
+const isEditOpen = computed({
+  get: () => !!editingAccount.value,
+  set: (val: boolean) => {
+    if (!val) editingAccount.value = null
+  }
+})
+
 const selectedFilter = ref<'all' | 'private' | number>('all')
 
-const { accounts, pending, createAccount, deleteAccount } = useAccounts()
+const { accounts, pending, createAccount, updateAccount, deleteAccount } = useAccounts()
 const { families } = useFamilies()
 
 const filteredAccounts = computed(() => {
@@ -25,6 +35,11 @@ const typeLabels: Record<string, string> = {
   credit: 'Кредитный',
   investment: 'Инвестиции'
 }
+
+async function handleDelete(acc: AccountResource) {
+  if (!window.confirm(`Удалить счёт «${acc.name}»?`)) return
+  await deleteAccount(acc.id)
+}
 </script>
 
 <template>
@@ -39,7 +54,7 @@ const typeLabels: Record<string, string> = {
       </UButton>
     </div>
 
-    <!-- Фильтр: Все / Личные / Конкретная семья -->
+    <!-- Фильтр -->
     <div class="flex flex-wrap gap-2">
       <UButton
           size="sm"
@@ -90,14 +105,24 @@ const typeLabels: Record<string, string> = {
               <h3 class="font-semibold text-base">{{ acc.name }}</h3>
               <p class="text-xs text-gray-500">{{ typeLabels[acc.type] || acc.type }}</p>
             </div>
-            <UButton
-                icon="i-heroicons-trash"
-                size="xs"
-                variant="ghost"
-                color="neutral"
-                title="Удалить счёт"
-                @click="deleteAccount(acc.id)"
-            />
+            <div class="flex items-center gap-1">
+              <UButton
+                  icon="i-heroicons-pencil-square"
+                  size="xs"
+                  variant="ghost"
+                  color="neutral"
+                  title="Редактировать счёт"
+                  @click="editingAccount = acc"
+              />
+              <UButton
+                  icon="i-heroicons-trash"
+                  size="xs"
+                  variant="ghost"
+                  color="error"
+                  title="Удалить счёт"
+                  @click="handleDelete(acc)"
+              />
+            </div>
           </div>
 
           <div class="text-2xl font-bold tabular-nums">
@@ -119,6 +144,12 @@ const typeLabels: Record<string, string> = {
     <AccountsCreateModal
         v-model:open="isCreateOpen"
         :on-submit="createAccount"
+    />
+
+    <AccountsEditModal
+        v-model:open="isEditOpen"
+        :account="editingAccount"
+        :on-submit="updateAccount"
     />
   </UContainer>
 </template>
